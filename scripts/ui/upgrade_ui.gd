@@ -86,9 +86,26 @@ func _draw_and_render_options() -> void:
 	if available_options.is_empty():
 		available_options = _available_basic_rewards()
 
-	current_options = _shape_hand(draw_options(available_options))
+	current_options = _shape_hand(_draw_hand(available_options))
 	_render_options()
 	I18nUtil.retranslate_tree(self)
+
+func _draw_hand(options: Array) -> Array:
+	## 抽满一手（3 张）。"一手最多一张未拥有的新武器"在抽牌时就跳过继续抽，
+	## 而不是抽完再让 _shape_hand 丢牌——丢牌不补会让玩家偶尔只看到两张卡
+	## （CI 随机翻车过）。同种子洗牌顺序不变，手牌仍然可复现。
+	var hand: Array = []
+	var fresh_new := false
+	for opt in draw_options(options, 0):
+		if hand.size() >= 3:
+			break
+		if String(opt.get("type", "")) == "weapon" and String(opt.get("id", "")) in NEW_WEAPON_IDS:
+			if _find_owned_weapon(String(opt.get("id", ""))) == null:
+				if fresh_new:
+					continue
+				fresh_new = true
+		hand.append(opt)
+	return hand
 
 func _render_options() -> void:
 	## 模式变化只重建当前手牌的显示。

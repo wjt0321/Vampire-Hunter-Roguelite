@@ -265,6 +265,11 @@ func _test_daily_board() -> void:
 
 func _test_abyss_rules() -> void:
 	print("\n--- 深渊词缀 ---")
+	# 本节断言的是中文短标签/文案。--script 模式下同步断言先于 SaveManager._ready
+	# 执行，此刻 locale 还是 OS 区域（CI 的 Linux 是 en），translate() 会返回英文。
+	# 显式钉住 zh_CN，测完恢复，保证任何环境跑出来都一致。
+	var prev_locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("zh_CN")
 	GameConfig.abyss_level = 0
 	_check(GameConfig.get_abyss_extra_projectiles() == 0 and not GameConfig.abyss_forces_dual_affix(),
 		"深渊 0 没有规则词缀")
@@ -312,6 +317,7 @@ func _test_abyss_rules() -> void:
 	kept.free()
 	quiet.free()
 	wm.free()
+	TranslationServer.set_locale(prev_locale)
 
 
 func _test_speed_heal_and_shots() -> void:

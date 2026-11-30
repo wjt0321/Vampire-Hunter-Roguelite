@@ -55,6 +55,11 @@ def stop_process(process) -> tuple[bool, list[str]]:
 def run_suite(executable: Path, project: Path, suite: str, timeout: float, directory: Path) -> dict:
     rendered = suite in RENDERED_SUITES
     command = [str(executable)] + ([] if rendered else ["--headless"])
+    if rendered and os.name != "nt":
+        # CI（Linux + xvfb）没有 Vulkan ICD 也没有声卡：默认探测 Vulkan/ALSA 会打出
+        # ERROR 行，被质量门计为失败——尽管 Godot 实际已回退 llvmpipe GL + dummy 音频、
+        # 断言全部通过。显式指定 GL + dummy 音频，跳过这些必然失败的探测。
+        command += ["--rendering-driver", "opengl3", "--audio-driver", "Dummy"]
     command += ["--path", str(project), "--script", f"res://tools/{suite}.gd"]
     started = time.monotonic()
     timed_out = False
